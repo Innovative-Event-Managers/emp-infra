@@ -4,7 +4,7 @@ metadata:
   name: 02-configs
   namespace: flux-system
 spec:
-  suspend: true
+  suspend: false
   dependsOn:
     - name: 01-controllers
   sourceRef:
