@@ -56,6 +56,8 @@ jobs:
           test -s .ai-review.diff
           touch "$RUNNER_TEMP/lines.tsv"
           git -c core.quotePath=false diff --name-only "origin/${BASE}...HEAD" > "$RUNNER_TEMP/files.txt"
+          # OpenCode obeys these files in a subfolder when it reads a file there, also with the project configuration off.
+          find . -mindepth 2 -type f \( -name AGENTS.md -o -name CLAUDE.md \) -not -path './.git/*' -delete
           # The rules come from the target branch, so a pull request cannot change them.
           git show "origin/${BASE}:AGENTS.md" > .ai-review.rules.md || echo "No rules yet." > .ai-review.rules.md
 
@@ -73,13 +75,13 @@ jobs:
               repository(owner: $owner, name: $name) { pullRequest(number: $pr) {
                 reviewThreads(first: 100, after: $endCursor) {
                   pageInfo { hasNextPage endCursor }
-                  nodes { isResolved path line originalLine
+                  nodes { isResolved subjectType path line originalLine
                     comments(first: 50) { nodes { url body author { login __typename } } } }
                 } } } }' --jq '.data.repository.pullRequest.reviewThreads.nodes[]' > "$RUNNER_TEMP/threads.jsonl"
           jq -s --arg author "$AUTHOR" '
             map(select(.comments.nodes[0].author | .login == "github-actions" and .__typename == "Bot"))
             | to_entries | map({id: (.key + 1)} + (.value | {
-                path, line: (.line // .originalLine), resolved: .isResolved, url: .comments.nodes[0].url,
+                path, line: (if .subjectType == "FILE" then null else (.line // .originalLine) end), resolved: .isResolved, url: .comments.nodes[0].url,
                 finding: .comments.nodes[0].body,
                 answers: [.comments.nodes[1:][] | select(.author.login == $author) | .body]}))
           ' "$RUNNER_TEMP/threads.jsonl" > "$RUNNER_TEMP/threads.json"
