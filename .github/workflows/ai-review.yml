@@ -25,6 +25,10 @@ jobs:
       run:
         shell: bash
     steps:
+      # Before the checkout, so no file of the pull request can change the installation.
+      - name: Install OpenCode
+        run: npm install --global @opencode/cli@2.7.0
+
       # The head and not the merge commit: inline comments use the line numbers of the head.
       - name: Check out the head of the pull request
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,9 +68,10 @@ jobs:
           gh api --paginate "repos/${REPO}/pulls/${PR}/comments?per_page=100" \
             --jq '.[] | select(.user.login == "github-actions[bot]" or .user.login == env.AUTHOR)
               | {id, in_reply_to_id, author: .user.login, path, line, body}' > .ai-review.comments.jsonl
-
-      - name: Install OpenCode
-        run: npm install --global @opencode/cli@2.7.0
+          # Problems without an inline comment are only in the general comments.
+          gh api --paginate "repos/${REPO}/pulls/${PR}/reviews?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("### Problems without an inline comment")))
+              | {author: .user.login, body}' >> .ai-review.comments.jsonl
 
       - name: Sign in to OpenCode
         id: signin
@@ -170,7 +175,7 @@ jobs:
           jq --arg commit "$HEAD_SHA" --rawfile lines "$RUNNER_TEMP/lines.tsv" --slurpfile comments .ai-review.comments.jsonl '
             ["critical", "high", "medium", "low"] as $levels
             | ($lines | split("\n")) as $valid
-            | ($comments | map(select(.author == "github-actions[bot]" and .in_reply_to_id == null)) | length) as $earlier
+            | ($comments | map(select(.author == "github-actions[bot]" and .path and .in_reply_to_id == null)) | length) as $earlier
             | (if $earlier > 0 then "new " else "" end) as $new
             | (.findings | map(. + {
                 inline: ("\(.path)\t\(.line)" | IN($valid[])),
