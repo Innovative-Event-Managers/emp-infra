@@ -4,7 +4,7 @@ metadata:
   name: 07-apps-prod
   namespace: flux-system
 spec:
-  suspend: true
+  suspend: false
   dependsOn:
     - name: 04-databases-prod
   sourceRef:
