@@ -214,7 +214,9 @@ jobs:
               })) as $earlier
             | ($earlier | map(select(.status == "not_fixed")) | length) as $not_fixed
             | {
-                open: (($new | length) + $not_fixed),
+                # Low problems get a comment, but they do not make the check red.
+                blocking: (($new | map(select(.severity != "low")) | length)
+                  + ($earlier | map(select(.status == "not_fixed" and (.finding | contains("**Low:**") | not))) | length)),
                 file_comments: ($new | map(select(.inline | not) | {
                   commit_id: $commit, subject_type: "file", path: (if IN(.path; $changed[]) then .path else $changed[0] end),
                   body: "`\(.path):\(.line)`\n\n\(.text)"[0:60000]})),
@@ -245,8 +247,8 @@ jobs:
           done
           jq .review "$RUNNER_TEMP/result.json" > "$RUNNER_TEMP/payload.json"
           gh api -X POST "repos/${REPO}/pulls/${PR}/reviews" --input "$RUNNER_TEMP/payload.json" --jq .html_url
-          open="$(jq .open "$RUNNER_TEMP/result.json")"
-          if [ "$open" -gt 0 ]; then
-            echo "::error::${open} problem(s) are not fixed. See the AI review on the pull request."
+          blocking="$(jq .blocking "$RUNNER_TEMP/result.json")"
+          if [ "$blocking" -gt 0 ]; then
+            echo "::error::${blocking} problem(s) of medium or higher severity are not fixed. See the AI review."
             exit 1
           fi
