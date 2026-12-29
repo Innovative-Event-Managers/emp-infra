@@ -74,7 +74,8 @@ jobs:
           OPENCODE_CLIENT_ID: ${{ vars.OPENCODE_CLIENT_ID }}
         run: |
           case "$OPENCODE_CLIENT_ID" in
-            "" | oc_sk_*) echo "::error::OPENCODE_CLIENT_ID is empty or is an API key."; exit 1 ;;
+            sk_*) ;;
+            *) echo "::error::OPENCODE_CLIENT_ID must be the client_id of the GitHub sign-in entry (sk_...)."; exit 1 ;;
           esac
           oidc="$(curl -sSf -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://opencode.ai/console" | jq -er .value)"
