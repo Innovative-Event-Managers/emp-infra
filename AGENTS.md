@@ -48,3 +48,6 @@ cloudflared shows `CreateContainerConfigError` until layer 02 is ready. This is 
 - The server has 8 GB RAM. Set memory requests and limits for each new container.
 - The CI job of `emp-backend` changes only `newTag` in `apps/overlays/*/kustomization.yaml`.
 - Future items get new folders: `databases/shared-redis/`, `infrastructure/controllers/nats/`, `apps/base/cronjobs/`. Do not create them before they are necessary.
+- `bootstrap/` contains the two files that a person applies by hand: the Flux Operator values and the `FluxInstance`. Flux does not apply this folder. To upgrade, change the version, then run `helm upgrade` or `kubectl apply` after approval.
+- The Flux web page has no login of its own. Cloudflare Access protects it. Never give it an Ingress.
+- The dashboards are JSON files in `monitoring/grafana/dashboards/`. Grafana does not save changes that are made in the browser.
