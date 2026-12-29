@@ -1,0 +1,23 @@
+# prune is false: Flux must not delete the production database when a file goes away.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: 04-databases-prod
+  namespace: flux-system
+spec:
+  suspend: true
+  dependsOn:
+    - name: 02-configs
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./databases/prod
+  prune: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m
+  wait: true
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      current: has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')

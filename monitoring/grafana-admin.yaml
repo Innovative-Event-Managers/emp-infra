@@ -1,0 +1,14 @@
+apiVersion: secrets.doppler.com/v1alpha1
+kind: DopplerSecret
+metadata:
+  name: grafana-admin
+  namespace: doppler-operator-system
+spec:
+  tokenSecret:
+    name: doppler-token-infra
+  project: platform-infra
+  config: prod
+  secrets: [GRAFANA_ADMIN_PASSWORD]
+  managedSecret:
+    name: grafana-admin
+    namespace: monitoring

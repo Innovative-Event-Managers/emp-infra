@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 01-controllers.yaml
+  - 02-configs.yaml
+  - 03-databases-test.yaml
+  - 04-databases-prod.yaml
+  - 05-monitoring.yaml
+  - 06-apps-test.yaml
+  - 07-apps-prod.yaml
