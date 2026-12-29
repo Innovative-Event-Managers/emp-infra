@@ -1,0 +1,22 @@
+# The password of the PostgreSQL user "readonly". READONLY_USERNAME must be "readonly" in Doppler.
+# It has its own Doppler project, so that the backend does not receive it.
+apiVersion: secrets.doppler.com/v1alpha1
+kind: DopplerSecret
+metadata:
+  name: pg-test-readonly
+  namespace: doppler-operator-system
+spec:
+  tokenSecret:
+    name: doppler-token-db-test
+  project: db
+  config: test
+  managedSecret:
+    name: pg-test-readonly
+    namespace: test
+    type: kubernetes.io/basic-auth
+    labels:
+      # CloudNativePG applies a new password immediately.
+      cnpg.io/reload: "true"
+  processors:
+    READONLY_USERNAME: {type: plain, asName: username}
+    READONLY_PASSWORD: {type: plain, asName: password}
