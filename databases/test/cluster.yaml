@@ -12,6 +12,15 @@ spec:
     initdb:
       database: app
       owner: app
+  managed:
+    roles:
+      # For people who read the data with pgcli. It cannot write.
+      - name: readonly
+        login: true
+        inRoles: [pg_read_all_data]
+        connectionLimit: 5
+        passwordSecret:
+          name: pg-test-readonly
   storage:
     storageClass: local-path
     size: 5Gi
