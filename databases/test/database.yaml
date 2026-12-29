@@ -1,0 +1,17 @@
+# The database exists already, from "initdb" in cluster.yaml. This object only adds a permission:
+# CloudNativePG does not let a new user connect without it.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: pg-test-app
+  namespace: test
+spec:
+  name: app
+  owner: app
+  cluster:
+    name: pg-test
+  # The data stays if this object is deleted.
+  databaseReclaimPolicy: retain
+  permissions:
+    connect:
+      - {name: readonly, type: grant}
