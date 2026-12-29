@@ -1,0 +1,53 @@
+name: Validate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # A ruleset can require the check "validate". Do not rename this job,
+  # and do not add a path filter: a check that does not start blocks the merge.
+  validate:
+    name: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the tools
+        env:
+          KUSTOMIZE: kustomize/releases/download/kustomize/v5.8.3/kustomize_v5.8.3_linux_amd64.tar.gz
+          KUSTOMIZE_SHA256: cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61
+          KUBECONFORM: kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+          ACTIONLINT: actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          mkdir "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP"
+          install_tool() { # name, address, checksum
+            curl -sSfL --retry 3 -o "$1.tar.gz" "https://github.com/$2"
+            echo "$3  $1.tar.gz" | sha256sum --check
+            tar -xzf "$1.tar.gz" -C bin "$1"
+          }
+          install_tool kustomize "kubernetes-sigs/$KUSTOMIZE" "$KUSTOMIZE_SHA256"
+          install_tool kubeconform "yannh/$KUBECONFORM" "$KUBECONFORM_SHA256"
+          install_tool actionlint "rhysd/$ACTIONLINT" "$ACTIONLINT_SHA256"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate the layers
+        run: ./scripts/validate.sh
+
+      - name: Lint the workflows
+        run: actionlint
