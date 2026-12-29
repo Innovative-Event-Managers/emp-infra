@@ -51,3 +51,4 @@ cloudflared shows `CreateContainerConfigError` until layer 02 is ready. This is 
 - `bootstrap/` contains the two files that a person applies by hand: the Flux Operator values and the `FluxInstance`. Flux does not apply this folder. To upgrade, change the version, then run `helm upgrade` or `kubectl apply` after approval.
 - The Flux web page has no login of its own. Cloudflare Access protects it. Never give it an Ingress.
 - The dashboards are JSON files in `monitoring/grafana/dashboards/`. Grafana does not save changes that are made in the browser.
+- `emp-gitops-bot` commits to `main` after each release of `emp-backend`. Run `git pull --ff-only` before you make a branch.
