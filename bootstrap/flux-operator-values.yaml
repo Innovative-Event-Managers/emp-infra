@@ -1,0 +1,5 @@
+# Values for the flux-operator Helm chart. This is the only chart that is installed by hand.
+# The web UI has no public Ingress. Cloudflare Tunnel and Cloudflare Access are in front of it.
+resources:
+  requests: {cpu: 20m, memory: 64Mi}
+  limits: {cpu: 1000m, memory: 512Mi}

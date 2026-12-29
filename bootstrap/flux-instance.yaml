@@ -1,0 +1,24 @@
+# Applied by hand one time. After that, Flux applies clusters/vps from the branch main.
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  distribution:
+    version: 2.10.2
+    registry: ghcr.io/fluxcd
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+  cluster:
+    type: kubernetes
+    size: small
+    networkPolicy: true
+  sync:
+    kind: GitRepository
+    url: https://github.com/Innovative-Event-Managers/emp-infra.git
+    ref: refs/heads/main
+    path: clusters/vps
