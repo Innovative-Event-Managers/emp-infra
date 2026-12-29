@@ -1,0 +1,21 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: 01-controllers
+  namespace: flux-system
+spec:
+  suspend: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./infrastructure/controllers
+  prune: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m
+  healthChecks:
+    - {apiVersion: helm.toolkit.fluxcd.io/v2, kind: HelmRelease, name: cert-manager, namespace: cert-manager}
+    - {apiVersion: helm.toolkit.fluxcd.io/v2, kind: HelmRelease, name: doppler-operator, namespace: doppler-operator-system}
+    - {apiVersion: helm.toolkit.fluxcd.io/v2, kind: HelmRelease, name: reloader, namespace: reloader}
+    - {apiVersion: helm.toolkit.fluxcd.io/v2, kind: HelmRelease, name: cnpg, namespace: cnpg-system}
+    - {apiVersion: helm.toolkit.fluxcd.io/v2, kind: HelmRelease, name: plugin-barman-cloud, namespace: cnpg-system}

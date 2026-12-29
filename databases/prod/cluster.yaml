@@ -1,0 +1,32 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-prod
+  namespace: prod
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
+  enablePDB: false
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+  storage:
+    storageClass: local-path-retain
+    size: 20Gi
+  resources:
+    requests: {cpu: 250m, memory: 2Gi}
+    limits: {memory: 2400Mi}
+  postgresql:
+    parameters:
+      shared_buffers: 512MB
+      work_mem: 8MB
+      max_connections: "100"
+      effective_cache_size: 1536MB
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: r2-prod-backups

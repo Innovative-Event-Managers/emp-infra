@@ -1,0 +1,24 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-test
+  namespace: test
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
+  # One instance only. A PodDisruptionBudget would block a node drain.
+  enablePDB: false
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+  storage:
+    storageClass: local-path
+    size: 5Gi
+  resources:
+    requests: {cpu: 50m, memory: 384Mi}
+    limits: {memory: 640Mi}
+  postgresql:
+    parameters:
+      shared_buffers: 128MB
+      max_connections: "50"

@@ -1,0 +1,29 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: plugin-barman-cloud
+  namespace: cnpg-system
+spec:
+  interval: 1h
+  # The plugin needs cert-manager for its TLS certificates, and the operator in the same namespace.
+  dependsOn:
+    - name: cert-manager
+      namespace: cert-manager
+    - name: cnpg
+  chartRef:
+    kind: OCIRepository
+    name: plugin-barman-cloud
+  install:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    crds:
+      create: true
+    resources:
+      requests: {cpu: 10m, memory: 48Mi}
+      limits: {memory: 192Mi}

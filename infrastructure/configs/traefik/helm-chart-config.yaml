@@ -1,0 +1,19 @@
+# K3s installs Traefik. This object only adds values to the K3s chart.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    ports:
+      web:
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              scheme: https
+              permanent: true
+    metrics:
+      prometheus:
+        addRoutersLabels: true
