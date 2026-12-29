@@ -4,7 +4,7 @@ metadata:
   name: 01-controllers
   namespace: flux-system
 spec:
-  suspend: true
+  suspend: false
   sourceRef:
     kind: GitRepository
     name: flux-system
