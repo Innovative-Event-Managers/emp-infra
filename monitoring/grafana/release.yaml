@@ -1,0 +1,81 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: grafana
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    # One local volume. Two Grafana pods must not use the same database file.
+    deploymentStrategy:
+      type: Recreate
+    testFramework:
+      enabled: false
+    initChownData:
+      enabled: false
+    rbac:
+      create: false
+    serviceAccount:
+      automountServiceAccountToken: false
+    automountServiceAccountToken: false
+    persistence:
+      enabled: true
+      storageClassName: local-path
+      size: 1Gi
+    resources:
+      requests: {cpu: 20m, memory: 160Mi}
+      limits: {memory: 256Mi}
+    env:
+      GF_SECURITY_ADMIN_USER: admin
+      GOMEMLIMIT: 200MiB
+    admin:
+      existingSecret: grafana-admin
+      passwordKey: GRAFANA_ADMIN_PASSWORD
+    grafana.ini:
+      server:
+        root_url: https://grafana.eventmanagers.fyi
+      analytics:
+        reporting_enabled: false
+        check_for_updates: false
+        check_for_plugin_updates: false
+      plugins:
+        preinstall_disabled: true
+        # Each of these data sources starts its own process. The platform uses only VictoriaMetrics.
+        disable_plugins: alertmanager,cloudwatch,elasticsearch,grafana-azure-monitor-datasource,grafana-postgresql-datasource,grafana-pyroscope-datasource,grafana-testdata-datasource,graphite,influxdb,jaeger,loki,mssql,mysql,opentsdb,stackdriver,tempo,zipkin
+      users:
+        allow_sign_up: false
+      security:
+        cookie_secure: true
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        datasources:
+          - name: VictoriaMetrics
+            uid: victoriametrics
+            type: prometheus
+            url: http://victoria-metrics.monitoring.svc:8428
+            isDefault: true
+            jsonData:
+              timeInterval: 30s
+    dashboardProviders:
+      dashboardproviders.yaml:
+        apiVersion: 1
+        providers:
+          - name: platform
+            folder: Platform
+            type: file
+            disableDeletion: true
+            allowUiUpdates: false
+            options:
+              path: /var/lib/grafana/dashboards/platform
+    dashboardsConfigMaps:
+      platform: grafana-dashboards
