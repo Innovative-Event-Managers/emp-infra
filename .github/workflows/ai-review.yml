@@ -71,7 +71,7 @@ jobs:
           # Problems without an inline comment are only in the general comments.
           gh api --paginate "repos/${REPO}/pulls/${PR}/reviews?per_page=100" \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("### Problems without an inline comment")))
-              | {author: .user.login, body}' >> .ai-review.comments.jsonl
+              | {author: .user.login, url: .html_url, body}' >> .ai-review.comments.jsonl
 
       - name: Sign in to OpenCode
         id: signin
@@ -177,7 +177,8 @@ jobs:
             ["critical", "high", "medium", "low"] as $levels
             | ($lines | split("\n")) as $valid
             | ($comments | map(select(.author == "github-actions[bot]" and .path and .in_reply_to_id == null)) | length) as $earlier
-            | (if $earlier > 0 then "new " else "" end) as $new
+            | ($comments | map(select(.url) | .url)) as $general
+            | (if $earlier > 0 or $general != [] then "new " else "" end) as $new
             | (.findings | map(. + {
                 inline: ("\(.path)\t\(.line)" | IN($valid[])),
                 text: "**\(.severity | (.[0:1] | ascii_upcase) + .[1:]):** \(.problem)\n\n**Proposed fix:** \(.fix)"
@@ -189,7 +190,8 @@ jobs:
                end) as $result
             | {commit_id: $commit, event: "COMMENT",
                body: (["## AI review", "**Changes:** \(.overview)", "**Result:** \($result)"]
-                 + (if $earlier > 0 then ["Earlier reviews made \($earlier) comment(s). Make sure that each open one is resolved."] else [] end)
+                 + (if $earlier > 0 then ["Earlier reviews made \($earlier) inline comment(s). Make sure that each open one is resolved."] else [] end)
+                 + (if $general == [] then [] else ["These earlier general comments also contain problems, and they have no thread to resolve: \($general | join(", "))"] end)
                  + (if $other == [] then [] else ["### Problems without an inline comment"] + $other end)
                  | join("\n\n") | .[0:60000]),
                comments: ($all | map(select(.inline) | {path, line, side: "RIGHT", body: .text[0:60000]}))}
