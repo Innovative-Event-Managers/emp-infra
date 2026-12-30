@@ -50,5 +50,8 @@ cloudflared shows `CreateContainerConfigError` until layer 02 is ready. This is 
 - Future items get new folders: `databases/shared-redis/`, `infrastructure/controllers/nats/`, `apps/base/cronjobs/`. Do not create them before they are necessary.
 - `bootstrap/` contains the two files that a person applies by hand: the Flux Operator values and the `FluxInstance`. Flux does not apply this folder. To upgrade, change the version, then run `helm upgrade` or `kubectl apply` after approval.
 - The Flux web page has no login of its own. Cloudflare Access protects it. Never give it an Ingress.
+- VictoriaLogs and VictoriaTraces also have no login of their own. Cloudflare Access and their network policies protect them. Never give them an Ingress. Make the Access application before the tunnel route.
+- The logs of all pods go to VictoriaLogs. So a program must not write a secret or personal data to its log.
+- `logs-collector` must not mount `/var/lib` of the server, because K3s keeps its keys there. When you upgrade the chart, make sure that `defaultVolumes` still replaces the list of the chart.
 - The dashboards are JSON files in `monitoring/grafana/dashboards/`. Grafana does not save changes that are made in the browser.
 - `emp-gitops-bot` commits to `main` after each release of `emp-backend`. Run `git pull --ff-only` before you make a branch.

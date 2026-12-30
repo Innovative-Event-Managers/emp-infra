@@ -3,6 +3,9 @@ kind: Kustomization
 resources:
   - grafana-admin.yaml
   - victoria-metrics
+  - victoria-logs
+  - logs-collector
+  - victoria-traces
   - kube-state-metrics
   - node-exporter
   - grafana

@@ -1,0 +1,46 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+  namespace: monitoring
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: victoria-logs
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    server:
+      fullnameOverride: victoria-logs
+      # The oldest day is deleted when one of these two limits is reached. The size of the volume is not a limit.
+      retentionPeriod: 14d
+      retentionDiskSpaceUsage: 8GiB
+      extraArgs:
+        # The default is 60% of the memory limit. A lower value keeps a margin for other memory use.
+        memory.allowedPercent: "50"
+        http.shutdownDelay: 0s
+      persistentVolume:
+        storageClassName: local-path
+        size: 10Gi
+      resources:
+        requests: {cpu: 20m, memory: 96Mi}
+        limits: {memory: 256Mi}
+    serviceAccount:
+      automountToken: false
+    # The web page has no login. Only the tunnel and the collector can connect, so that
+    # a different pod in the cluster cannot read or change the logs.
+    networkPolicy:
+      enabled: true
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels: {kubernetes.io/metadata.name: cloudflared}
+            - podSelector:
+                matchLabels: {app.kubernetes.io/instance: logs-collector}
+          ports:
+            - {port: 9428}

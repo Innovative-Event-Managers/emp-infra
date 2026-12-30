@@ -1,0 +1,43 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: logs-collector
+  namespace: monitoring
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: logs-collector
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: logs-collector
+    remoteWrite:
+      - url: http://victoria-logs.monitoring.svc:9428
+        # Logs wait on the disk of the server while VictoriaLogs does not answer.
+        maxDiskUsagePerURL: 1GiB
+    collector:
+      # The fields for the namespace, the pod and the container are sufficient to find a log line.
+      includePodLabels: false
+    extraArgs:
+      memory.allowedPercent: "50"
+    # The chart also mounts /var/lib of the server. In K3s, it contains the keys of the cluster, and
+    # the logs are only in /var/log. So this list replaces the list of the chart.
+    defaultVolumes:
+      - name: varlog
+        hostPath: {path: /var/log}
+    defaultVolumeMounts:
+      - {name: varlog, mountPath: /var/log, readOnly: true}
+    # It must run as root, because only root can read the log files.
+    securityContext:
+      enabled: true
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: {drop: [ALL]}
+    resources:
+      requests: {cpu: 20m, memory: 48Mi}
+      limits: {memory: 128Mi}
