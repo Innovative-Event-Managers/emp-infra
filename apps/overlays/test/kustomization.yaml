@@ -8,4 +8,4 @@ patches:
   - path: be-patch.yaml
 images:
   - name: ghcr.io/innovative-event-managers/emp-backend
-    newTag: dev-67352f3fd105
+    newTag: dev-25d61dd8bd8c
