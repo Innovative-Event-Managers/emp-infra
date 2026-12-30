@@ -53,5 +53,8 @@ cloudflared shows `CreateContainerConfigError` until layer 02 is ready. This is 
 - VictoriaLogs and VictoriaTraces also have no login of their own. Cloudflare Access and their network policies protect them. Never give them an Ingress. Make the Access application before the tunnel route.
 - The logs of all pods go to VictoriaLogs. So a program must not write a secret or personal data to its log.
 - `logs-collector` must not mount `/var/lib` of the server, because K3s keeps its keys there. When you upgrade the chart, make sure that `defaultVolumes` still replaces the list of the chart.
+- `apps/base/be/request-limit.yaml` sets the request limit for each client address. An Ingress uses it with the annotation `router.middlewares: <namespace>-request-limit@kubernetescrd`. If that name is wrong, Traefik does not serve the route.
+- `externalTrafficPolicy: Local` in the Traefik settings must stay. Without it, Traefik sees one address for all clients, and one busy client blocks all others.
+- The DNS records of `api` and `api-test` are "DNS only" in Cloudflare. If someone turns on the Cloudflare proxy, the limit counts Cloudflare addresses. Change the limit first.
 - The dashboards are JSON files in `monitoring/grafana/dashboards/`. Grafana does not save changes that are made in the browser.
 - `emp-gitops-bot` commits to `main` after each release of `emp-backend`. Run `git pull --ff-only` before you make a branch.

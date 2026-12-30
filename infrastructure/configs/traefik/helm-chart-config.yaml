@@ -18,3 +18,8 @@ spec:
       prometheus:
         addRoutersLabels: true
         buckets: "0.01,0.025,0.05,0.1,0.25,0.5,1,2.5,5"
+    service:
+      spec:
+        # Traefik gets the real address of each client. With the default value "Cluster", all clients
+        # have the same internal address, and the request limit in apps/base/be would count them together.
+        externalTrafficPolicy: Local
