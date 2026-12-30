@@ -32,6 +32,8 @@ spec:
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef: {name: SET-IN-OVERLAY, key: uri}
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://victoria-traces.monitoring.svc:10428/insert/opentelemetry/v1/traces
           startupProbe:
             httpGet: {path: /readyz, port: http}
             periodSeconds: 5
