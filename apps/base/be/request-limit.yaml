@@ -1,0 +1,11 @@
+# The limit for one client address. Requests above it get the status 429.
+# It works only while an Ingress uses it, in the annotation "router.middlewares".
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: request-limit
+spec:
+  rateLimit:
+    average: 50
+    period: 1s
+    burst: 100
